@@ -30,6 +30,17 @@ function cartelle_ad_albero(array $cartelle, ?int $padre = null, int $livello = 
     return $out;
 }
 
+/** Percorso di una cartella per esteso, es. ["Open Day 2026", "Prove"]. */
+function percorso_cartella(array $cartelle, ?int $id): array
+{
+    $out = [];
+    while ($id !== null && isset($cartelle[$id]) && count($out) < 50) {
+        array_unshift($out, $cartelle[$id]['nome']);
+        $id = $cartelle[$id]['padre_id'];
+    }
+    return $out;
+}
+
 /** A quanti livelli sta una cartella (le cartelle in cima sono a 1). */
 function cartella_profondita(array $cartelle, ?int $id): int
 {

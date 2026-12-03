@@ -195,3 +195,28 @@ main.contenuto:has(#elenco, .pannello) { max-width:none; }
 .cr-az button.on { border-color:var(--accent); color:var(--accent); }
 .cr-pannello { margin:0; padding-top:8px; border-top:1px dashed var(--line); }
 .cr-pannello .sel-cartella { flex:1 1 200px; }
+
+/* scelta della sessione nel menu laterale */
+nav.menu .scelta-sessione { position:relative; margin:0 8px 10px; }
+nav.menu .scelta-sessione .etich { margin:0 0 4px; font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+nav.menu .scelta-sessione .sel-s { display:flex; align-items:center; gap:8px; width:100%; padding:8px 10px; background:#0e1430; border:1px solid var(--line); border-radius:10px; color:var(--text); text-align:left; }
+nav.menu .scelta-sessione .sel-s:hover, nav.menu .scelta-sessione .sel-s.on { border-color:var(--accent); }
+nav.menu .scelta-sessione .sel-s::after { content:"▾"; margin-left:auto; color:var(--muted); }
+.scelta-sessione .nome { display:grid; min-width:0; }
+.scelta-sessione .nome b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.9rem; }
+.scelta-sessione .nome small { color:var(--muted); font-size:.72rem; font-weight:400; }
+.scelta-sessione .punto { flex:none; width:9px; height:9px; border-radius:50%; background:var(--ko); }
+.scelta-sessione .punto.ok { background:var(--ok); }
+nav.menu .scelta-sessione .pop-s { position:absolute; left:0; top:calc(100% + 4px); z-index:20; width:290px; max-height:70dvh; overflow:auto;
+  background:var(--panel); border:1px solid var(--accent); border-radius:12px; padding:6px; box-shadow:0 12px 30px rgba(0,0,0,.55); }
+.scelta-sessione .cerca-s { width:100%; margin-bottom:6px; }
+.scelta-sessione .tit-s { margin:8px 8px 4px; font-size:.72rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+nav.menu .scelta-sessione .voce-s { display:flex; align-items:center; gap:8px; width:100%; padding:7px 10px; border-radius:8px; background:transparent; color:var(--text); border:0; text-align:left; font-weight:500; }
+nav.menu .scelta-sessione .voce-s:hover { background:var(--panel-2); }
+nav.menu .scelta-sessione .voce-s.qui { background:var(--panel-2); box-shadow:inset 3px 0 var(--accent); }
+@media (max-width:760px) {
+  nav.menu .scelta-sessione { position:static; margin:0; align-self:center; }
+  nav.menu .scelta-sessione .etich { display:none; }
+  nav.menu .scelta-sessione .sel-s { width:auto; min-width:170px; }
+  nav.menu .scelta-sessione .pop-s { position:fixed; left:8px; right:8px; top:60px; width:auto; }
+}

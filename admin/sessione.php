@@ -15,17 +15,6 @@ $conteggi = $pdo->query('SELECT sessione_id, COUNT(*) FROM partecipanti GROUP BY
 $riga = $sidAdmin !== null ? sessione_riga($sidAdmin) : null;
 $sessione = sessione_attivita();
 
-/** Percorso di una cartella per esteso, es. ["Open Day 2026", "Prove"]. */
-function percorso_cartella(array $cartelle, ?int $id): array
-{
-    $out = [];
-    while ($id !== null && isset($cartelle[$id]) && count($out) < 50) {
-        array_unshift($out, $cartelle[$id]['nome']);
-        $id = $cartelle[$id]['padre_id'];
-    }
-    return $out;
-}
-
 /** Selettore di cartella: un campo col percorso e un albero a comparsa (il valore va in <input name="cartella">). */
 function selettore_cartella(array $cartelle, ?int $scelta, string $nome = 'cartella', string $vuoto = '(nessuna)'): void
 {

@@ -35,6 +35,63 @@ function admin_head(string $titolo): void
        . '<link rel="stylesheet" href="' . asset('css/admin.css', '../') . '"></head>';
 }
 
+/** Menu a comparsa per scegliere la sessione su cui lavora il pannello (raggruppate per cartella). */
+function selettore_sessione(array $tutte, ?int $scelta): void
+{
+    global $e, $csrf;
+    try {
+        $cartelle = elenco_cartelle(db());
+    } catch (PDOException $ex) { // DB vecchio senza la tabella cartelle
+        $cartelle = [];
+    }
+    $gruppi = [];
+    foreach ($tutte as $r) {
+        $c = $r['cartella_id'] === null ? 0 : (int) $r['cartella_id'];
+        $gruppi[isset($cartelle[$c]) ? $c : 0][] = $r;
+    }
+    $ordine = array_map(static fn(array $x): int => $x[0]['id'], cartelle_ad_albero($cartelle));
+    $ordine[] = 0;
+    $corrente = null;
+    foreach ($tutte as $r) { if ((int) $r['id'] === $scelta) { $corrente = $r; } }
+    $punto = static fn(array $r): string => stato_sessione($r) === 'attiva' ? 'ok' : 'ko';
+    ?>
+    <form method="post" class="scelta-sessione">
+      <input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="azione" value="admin_sessione">
+      <input type="hidden" name="sessione" value="<?= (int) $scelta ?>">
+      <p class="etich">Sessione</p>
+      <button type="button" class="sel-s" aria-haspopup="true" aria-expanded="false">
+        <?php if ($corrente): ?>
+          <span class="punto <?= $punto($corrente) ?>"></span>
+          <span class="nome"><b><?= $e($corrente['nome']) ?></b><small><?= $e(TIPI_GIORNATA[$corrente['tipo']]['etichetta'] ?? $corrente['tipo']) ?> · <?= date('d/m', strtotime($corrente['data'])) ?><?= (int) $corrente['demo'] === 1 ? ' · demo' : '' ?></small></span>
+        <?php else: ?>
+          <span class="nome"><b>Scegli…</b></span>
+        <?php endif; ?>
+      </button>
+      <div class="pop-s" hidden>
+        <?php if (count($tutte) > 7): ?><input type="search" class="cerca-s" placeholder="Cerca sessione…" aria-label="Cerca sessione"><?php endif; ?>
+        <div class="elenco-s">
+        <?php foreach ($ordine as $cid):
+            if (empty($gruppi[$cid])) { continue; } ?>
+          <div class="gruppo-s">
+            <?php if ($cartelle): ?><p class="tit-s"><?= $cid === 0 ? 'Fuori dalle cartelle' : '📁 ' . $e(implode(' › ', percorso_cartella($cartelle, $cid))) ?></p><?php endif; ?>
+            <?php foreach ($gruppi[$cid] as $r): ?>
+              <button type="button" class="voce-s<?= (int) $r['id'] === $scelta ? ' qui' : '' ?>" data-id="<?= (int) $r['id'] ?>"
+                      data-cerca="<?= $e(mb_strtolower($r['nome'])) ?>">
+                <span class="punto <?= $punto($r) ?>"></span>
+                <span class="nome"><b><?= $e($r['nome']) ?></b><small><?= $e(TIPI_GIORNATA[$r['tipo']]['etichetta'] ?? $r['tipo']) ?> · <?= date('d/m', strtotime($r['data'])) ?><?= (int) $r['demo'] === 1 ? ' · demo' : '' ?></small></span>
+              </button>
+            <?php endforeach; ?>
+          </div>
+        <?php endforeach; ?>
+        </div>
+      </div>
+      <noscript><select name="sessione">
+        <?php foreach ($tutte as $r): ?><option value="<?= (int) $r['id'] ?>"<?= (int) $r['id'] === $scelta ? ' selected' : '' ?>><?= $e($r['nome']) ?></option><?php endforeach; ?>
+      </select><button type="submit">Vai</button></noscript>
+    </form>
+    <?php
+}
+
 /** Apre la pagina: testa, menu laterale, titolo e messaggio flash. */
 function admin_inizio(string $file, string $titolo): void
 {
@@ -56,14 +113,7 @@ function admin_inizio(string $file, string $titolo): void
     echo '<body><div class="layout"><nav class="menu"><h1>🛡️ Admin<small>CodeQuestPerlasca</small></h1>';
     $tutte = elenco_sessioni();
     if ($tutte) {
-        echo '<form method="post" class="scelta-sessione"><input type="hidden" name="csrf" value="' . $e($csrf) . '"><input type="hidden" name="azione" value="admin_sessione">'
-           . '<label>Sessione<select name="sessione" onchange="this.form.submit()">';
-        foreach ($tutte as $r) {
-            $statoR = ['attiva' => '●', 'chiusa' => '○', 'scaduta' => '○'][stato_sessione($r)];
-            echo '<option value="' . (int) $r['id'] . '"' . ((int) $r['id'] === $sidAdmin ? ' selected' : '') . '>'
-               . $statoR . ' ' . $e($r['nome']) . ((int) $r['demo'] === 1 ? ' (demo)' : '') . '</option>';
-        }
-        echo '</select></label><noscript><button type="submit">Vai</button></noscript></form>';
+        selettore_sessione($tutte, $sidAdmin);
     }
     foreach (ADMIN_VOCI as $f => [$icona, $nome]) {
         echo '<a href="' . $f . '"' . ($f === $file ? ' class="on"' : '') . '><span>' . $icona . '</span> ' . $nome . '</a>';
@@ -93,6 +143,28 @@ function admin_fine(): void
 'use strict';
 document.querySelectorAll('[data-avatar]').forEach((el) => {
   el.textContent = window.AVATAR[el.dataset.avatar] || '🤖';
+});
+document.querySelectorAll('.scelta-sessione').forEach((f) => {
+  const sel = f.querySelector('.sel-s'), pop = f.querySelector('.pop-s'), cerca = f.querySelector('.cerca-s');
+  const chiudi = () => { pop.hidden = true; sel.classList.remove('on'); sel.setAttribute('aria-expanded', 'false'); };
+  sel.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const apri = pop.hidden;
+    if (apri) { pop.hidden = false; sel.classList.add('on'); sel.setAttribute('aria-expanded', 'true'); cerca?.focus(); } else { chiudi(); }
+  });
+  pop.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-id]'); if (!b) return;
+    if (b.classList.contains('qui')) { chiudi(); return; }
+    f.elements.sessione.value = b.dataset.id;
+    f.submit();
+  });
+  cerca?.addEventListener('input', () => {
+    const q = cerca.value.trim().toLowerCase();
+    f.querySelectorAll('.voce-s').forEach((v) => { v.hidden = q !== '' && !v.dataset.cerca.includes(q); });
+    f.querySelectorAll('.gruppo-s').forEach((g) => { g.hidden = g.querySelector('.voce-s:not([hidden])') === null; });
+  });
+  document.addEventListener('click', (ev) => { if (!f.contains(ev.target)) chiudi(); });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') chiudi(); });
 });
 document.querySelectorAll('form[data-conferma]').forEach((f) => {
   f.addEventListener('submit', (ev) => {
