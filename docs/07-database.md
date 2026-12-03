@@ -20,7 +20,7 @@ blacklist, impostazioni  (indipendenti)
 ```
 
 ### `sessioni`
-Una riga per evento. Colonne principali: `nome`, `tipo` (`openday`/`laboratori`), `data`, `titolo`, `descrizione`, `utente`, `password` (minuscole), `scade_il`, `attiva`, `demo`, `sblocca_tutto`, `diploma_scade_il` (NULL = automatica), `qr_minuti` (NULL = 10), `creata_il`. Indice su `password`.
+Una riga per evento. Colonne principali: `nome`, `tipo` (`openday`/`laboratori`), `data`, `titolo`, `descrizione`, `utente`, `password` (minuscole), `scade_il`, `attiva`, `demo`, `sblocca_tutto`, `diploma_scade_il` (NULL = automatica), `qr_minuti` (NULL = 120), `creata_il`. Indice su `password`.
 
 ### `partecipanti`
 `sessione_id`, `uuid` (UUID v4 generato dal browser), `nickname` (max 16), `avatar`, `punti_totali`, `nascosto`. Unici **per sessione**: `(sessione_id, uuid)` e `(sessione_id, nickname)` (la collation `_ci` rende "Neo" = "neo"). `ON DELETE CASCADE` dalla sessione.

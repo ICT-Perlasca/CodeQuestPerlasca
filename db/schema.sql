@@ -159,7 +159,7 @@ CREATE TABLE codegame_tempi (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
--- Token dei QR code del diploma: link usa-e-getta validi 10 minuti per
+-- Token dei QR code del diploma: link usa-e-getta validi 2 ore per
 -- scaricare il PDF da un altro telefono senza login.
 --   nome : nome e cognome da stampare (facoltativo); quello permanente
 --          sta in `registro`, questa riga viene cancellata alla scadenza

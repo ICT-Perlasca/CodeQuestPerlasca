@@ -7,7 +7,7 @@ Web app PHP/MySQL per l'Open Day di Informatica: gli ospiti accedono con un acco
 - Login ospite e onboarding (nickname + avatar)
 - Classifica pubblica (solo nickname; i nomi veri si vedono solo in admin)
 - Minigiochi: **Duck Coding** (blocchi Blockly, 28 livelli), **Binary Lights**, **Porte logiche**, **Modifica il gioco**, **Hack the Web(site)**
-- Attestato PDF (FPDF) con QR valido 10 minuti; i primi 3 in classifica ricevono anche un certificato di merito
+- Attestato PDF (FPDF) con QR valido 2 ore; i primi 3 in classifica ricevono anche un certificato di merito
 - Registro permanente (nomi, arrivi per turno, numero attestato, export CSV)
 - Pannello `admin/` (pagine Panoramica, Sessioni, Giochi, Partecipanti, Registro, Sistema): sessione (Open Day / Laboratori), statistiche per gioco, reset
 

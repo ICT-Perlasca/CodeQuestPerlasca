@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-const DIPLOMA_TOKEN_MINUTI = 10;      // predefinito, modificabile per ogni sessione da admin (`sessioni.qr_minuti`)
+const DIPLOMA_TOKEN_MINUTI = 120;     // predefinito, modificabile per ogni sessione da admin (`sessioni.qr_minuti`)
 const DIPLOMA_TOKEN_MINUTI_MAX = 1440;
 
 /** Validita' del QR code in minuti: quella della sessione corrente, altrimenti DIPLOMA_TOKEN_MINUTI. */
