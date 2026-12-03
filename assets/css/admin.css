@@ -161,3 +161,37 @@ dialog::backdrop { background:rgba(4,8,20,.7); }
 .dlg-testa { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
 .dlg-testa h2 { margin:0; }
 .riga-cartella { margin-top:8px; }
+/* la pagina Sessioni usa tutta la larghezza disponibile */
+main.contenuto:has(#elenco, .pannello) { max-width:none; }
+@media (min-width:1400px) { .pannello { grid-template-columns:1fr 340px; } }
+/* selettore di cartella a comparsa */
+.cmp { display:grid; gap:6px; align-content:start; color:var(--muted); font-size:.9rem; }
+.cmp > .muted { font-size:.8rem; }
+.sel-cartella { position:relative; }
+.sel-cartella .sel { display:flex; align-items:center; gap:8px; width:100%; text-align:left; font-weight:400; padding:9px 11px; background:#0e1430; }
+.sel-cartella .sel:hover, .sel-cartella .sel.on { border-color:var(--accent); }
+.sel-cartella .sel::after { content:"▾"; color:var(--muted); }
+.sel-cartella .percorso { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sel-cartella .pop { position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:5; background:var(--panel); border:1px solid var(--accent);
+  border-radius:12px; padding:6px; box-shadow:0 12px 30px rgba(0,0,0,.55); max-height:260px; overflow:auto; }
+.sel-cartella .riga { display:flex; align-items:center; gap:8px; width:100%; text-align:left; background:transparent; border:0; font-weight:500; padding:8px 10px; border-radius:8px; }
+.sel-cartella .riga:hover { background:var(--panel-2); }
+.sel-cartella .riga.qui { background:var(--panel-2); color:var(--accent); font-weight:700; }
+.sel-cartella .riga.qui::after { content:"✓"; margin-left:auto; }
+.sel-cartella .ramo { color:var(--line); }
+.sel-cartella .sep { height:1px; background:var(--line); margin:4px 2px; }
+.riga-form > .sel-cartella, .riga-cartella .sel-cartella { flex:1 1 200px; min-width:200px; }
+/* finestra "Gestisci cartelle" */
+.cr-nuova { background:var(--panel-2); border-radius:12px; padding:12px 14px; }
+.cr-nuova .lbl { margin-bottom:8px; }
+.cr-albero { display:grid; gap:8px; }
+.cr { background:#0e1430; border:1px solid var(--line); border-radius:10px; padding:8px 10px; display:grid; gap:8px; }
+.cr-testa { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.cr-nome { flex:1 1 160px; min-width:0; overflow-wrap:anywhere; }
+.cr-nome .ramo { color:var(--line); margin-right:6px; }
+.cr .conta { color:var(--muted); font-size:.82rem; }
+.cr-az { display:flex; gap:6px; flex-wrap:wrap; margin-left:auto; }
+.cr-az button { padding:4px 10px; font-size:.82rem; }
+.cr-az button.on { border-color:var(--accent); color:var(--accent); }
+.cr-pannello { margin:0; padding-top:8px; border-top:1px dashed var(--line); }
+.cr-pannello .sel-cartella { flex:1 1 200px; }

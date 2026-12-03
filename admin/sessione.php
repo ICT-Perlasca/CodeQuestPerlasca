@@ -15,6 +15,42 @@ $conteggi = $pdo->query('SELECT sessione_id, COUNT(*) FROM partecipanti GROUP BY
 $riga = $sidAdmin !== null ? sessione_riga($sidAdmin) : null;
 $sessione = sessione_attivita();
 
+/** Percorso di una cartella per esteso, es. ["Open Day 2026", "Prove"]. */
+function percorso_cartella(array $cartelle, ?int $id): array
+{
+    $out = [];
+    while ($id !== null && isset($cartelle[$id]) && count($out) < 50) {
+        array_unshift($out, $cartelle[$id]['nome']);
+        $id = $cartelle[$id]['padre_id'];
+    }
+    return $out;
+}
+
+/** Selettore di cartella: un campo col percorso e un albero a comparsa (il valore va in <input name="cartella">). */
+function selettore_cartella(array $cartelle, ?int $scelta, string $nome = 'cartella', string $vuoto = '(nessuna)'): void
+{
+    global $e;
+    $voce = static fn(string $v, string $icona, string $testo, string $percorso, bool $qui, int $liv): string =>
+        '<button type="button" class="riga' . ($qui ? ' qui' : '') . '" data-v="' . $e($v) . '" data-percorso="' . $e($percorso)
+        . '" style="padding-left:' . (10 + $liv * 18) . 'px">' . ($liv > 0 ? '<span class="ramo">└</span>' : '') . $icona . ' ' . $e($testo) . '</button>';
+    $perc = percorso_cartella($cartelle, $scelta);
+    ?>
+    <div class="sel-cartella" data-vuoto="<?= $e($vuoto) ?>">
+      <input type="hidden" name="<?= $e($nome) ?>" value="<?= $scelta === null ? '' : $scelta ?>">
+      <button type="button" class="sel" aria-haspopup="true" aria-expanded="false">
+        <span>📁</span><span class="percorso"><?= $perc ? $e(implode(' › ', $perc)) : '<span class="muted">' . $e($vuoto) . '</span>' ?></span>
+      </button>
+      <div class="pop" hidden>
+        <?= $voce('', '🗂️', $vuoto, '', $scelta === null, 0) ?>
+        <?php if ($cartelle): ?><div class="sep"></div><?php endif; ?>
+        <?php foreach (cartelle_ad_albero($cartelle) as [$c, $liv]):
+            echo $voce((string) $c['id'], '📁', $c['nome'], implode(' › ', percorso_cartella($cartelle, $c['id'])), $scelta === $c['id'], $liv);
+        endforeach; ?>
+      </div>
+    </div>
+    <?php
+}
+
 /** Campi del modulo di una sessione (uguali per creazione e modifica), divisi in sezioni. $v = valori di partenza. */
 function campi_sessione(array $v, bool $modifica): void
 {
@@ -24,9 +60,9 @@ function campi_sessione(array $v, bool $modifica): void
       <label class="largo">Nome della sessione <span class="muted">per riconoscerla qui, es. "Demo studenti" o "Open Day mattina"</span>
         <input type="text" name="nome" maxlength="60" value="<?= $e($v['nome']) ?>" required>
       </label>
-      <label>Cartella <span class="muted">per ordinare l'elenco</span>
-        <select name="cartella"><?= opzioni_cartelle($GLOBALS['cartelle'], $v['cartella'], '(nessuna)') ?></select>
-      </label>
+      <div class="cmp">Cartella <span class="muted">per ordinare l'elenco</span>
+        <?php selettore_cartella($GLOBALS['cartelle'], $v['cartella']); ?>
+      </div>
       <label>Tipo di giornata
         <select name="tipo" required>
           <?php foreach (TIPI_GIORNATA as $codice => $tg): ?>
@@ -188,38 +224,58 @@ admin_inizio('sessione.php', 'Sessioni');
 
 <dialog id="dlg-cartelle">
   <div class="dlg-testa"><h2>📁 Cartelle <span class="muted">· <?= count($cartelle) ?></span></h2><button type="button" data-chiudi>✕</button></div>
-  <form method="post" class="riga-form">
+  <p class="muted" style="margin:0 0 12px">Servono solo a ordinare l'elenco delle sessioni. Una sessione si mette in una cartella dal suo modulo.</p>
+
+  <form method="post" class="cr-nuova">
     <input type="hidden" name="csrf" value="<?= $e($csrf) ?>">
     <input type="hidden" name="azione" value="cartella_nuova">
-    <input type="text" name="nome" maxlength="40" placeholder="Nome della nuova cartella" required>
-    <select name="padre" aria-label="Dentro"><?= opzioni_cartelle($cartelle, null, 'In cima (non dentro un\'altra)') ?></select>
-    <button class="primario" type="submit">Crea cartella</button>
+    <p class="lbl">Nuova cartella</p>
+    <div class="riga-form">
+      <input type="text" name="nome" maxlength="40" placeholder="Nome della cartella" required style="flex:2 1 180px">
+      <?php selettore_cartella($cartelle, null, 'padre', 'In cima'); ?>
+      <button class="primario" type="submit">Crea</button>
+    </div>
   </form>
-  <?php foreach (cartelle_ad_albero($cartelle) as [$c, $liv]): ?>
-    <div class="riga-form riga-cartella" style="padding-left:<?= $liv * 18 ?>px">
-      <form method="post" class="riga-form" style="margin:0">
+
+  <p class="lbl" style="margin-top:18px">Le tue cartelle</p>
+  <?php if (!$cartelle): ?>
+    <p class="muted">Nessuna cartella: creane una qui sopra.</p>
+  <?php endif; ?>
+  <div class="cr-albero">
+  <?php foreach (cartelle_ad_albero($cartelle) as [$c, $liv]):
+      $proprie = cartella_discendenti($cartelle, $c['id']);
+      $mie = count($perCartella[$c['id']] ?? []); ?>
+    <div class="cr" style="margin-left:<?= $liv * 22 ?>px">
+      <div class="cr-testa">
+        <span class="cr-nome"><?= $liv > 0 ? '<span class="ramo">└</span>' : '' ?>📁 <b><?= $e($c['nome']) ?></b></span>
+        <span class="conta"><?= $mie ?> <?= $mie === 1 ? 'sessione' : 'sessioni' ?></span>
+        <span class="cr-az">
+          <button type="button" data-pannello="rin">✏️ Rinomina</button>
+          <button type="button" data-pannello="sp">↪ Sposta</button>
+          <form method="post" style="margin:0" data-conferma="Eliminare la cartella «<?= $e($c['nome']) ?>»? Le sessioni al suo interno non vengono cancellate: salgono di un livello.">
+            <input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="id" value="<?= $c['id'] ?>">
+            <input type="hidden" name="azione" value="cartella_elimina">
+            <button class="pericolo" type="submit" aria-label="Elimina la cartella <?= $e($c['nome']) ?>">🗑 Elimina</button>
+          </form>
+        </span>
+      </div>
+      <form method="post" class="cr-pannello riga-form" data-p="rin" hidden>
         <input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="id" value="<?= $c['id'] ?>">
         <input type="hidden" name="azione" value="cartella_rinomina">
-        <span>📁</span><input type="text" name="nome" maxlength="40" value="<?= $e($c['nome']) ?>" required>
-        <button type="submit">Rinomina</button>
+        <input type="text" name="nome" maxlength="40" value="<?= $e($c['nome']) ?>" required aria-label="Nuovo nome" style="flex:1 1 200px">
+        <button class="primario" type="submit">Salva nome</button>
       </form>
-      <form method="post" class="riga-form" style="margin:0">
+      <form method="post" class="cr-pannello riga-form" data-p="sp" hidden>
         <input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="id" value="<?= $c['id'] ?>">
         <input type="hidden" name="azione" value="cartella_sposta">
-        <select name="padre" aria-label="Sposta dentro">
-          <?php $proprie = cartella_discendenti($cartelle, $c['id']);
-          echo opzioni_cartelle(array_diff_key($cartelle, array_flip($proprie)), $c['padre_id'], 'In cima'); ?>
-        </select>
-        <button type="submit">Sposta</button>
-      </form>
-      <form method="post" style="margin:0" data-conferma="Eliminare la cartella «<?= $e($c['nome']) ?>»? Le sessioni al suo interno non vengono cancellate: salgono di un livello.">
-        <input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="id" value="<?= $c['id'] ?>">
-        <input type="hidden" name="azione" value="cartella_elimina">
-        <button class="pericolo" type="submit">Elimina</button>
+        <span class="muted">Sposta dentro</span>
+        <?php selettore_cartella(array_diff_key($cartelle, array_flip($proprie)), $c['padre_id'], 'padre', 'In cima'); ?>
+        <button class="primario" type="submit">Sposta</button>
       </form>
     </div>
   <?php endforeach; ?>
-  <p class="muted" style="margin:12px 0 0">Le cartelle servono solo a ordinare l'elenco. Con «Sposta» una cartella (e tutto il suo contenuto) va dentro un'altra. Una sessione si mette in una cartella dal suo modulo («Cartella»). Eliminare una cartella non cancella le sessioni: salgono di un livello.</p>
+  </div>
+  <p class="muted" style="margin:14px 0 0;font-size:.85rem">Con «Sposta» una cartella va dentro un'altra insieme al suo contenuto. Eliminare una cartella non cancella le sessioni: salgono di un livello.</p>
 </dialog>
 
 <dialog id="dlg-nuova">
@@ -322,6 +378,42 @@ document.querySelectorAll('dialog').forEach((d) => {
   d.querySelectorAll('[data-chiudi]').forEach((b) => b.addEventListener('click', () => d.close()));
   d.addEventListener('click', (ev) => { if (ev.target === d) d.close(); }); // clic sullo sfondo
 });
+
+// selettore di cartella nei moduli
+document.querySelectorAll('.sel-cartella').forEach((w) => {
+  const campo = w.querySelector('input[type=hidden]'), sel = w.querySelector('.sel'), pop = w.querySelector('.pop');
+  const chiudi = () => { pop.hidden = true; sel.classList.remove('on'); sel.setAttribute('aria-expanded', 'false'); };
+  sel.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const apri = pop.hidden;
+    document.querySelectorAll('.sel-cartella .pop').forEach((p) => { p.hidden = true; });
+    document.querySelectorAll('.sel-cartella .sel').forEach((b) => { b.classList.remove('on'); b.setAttribute('aria-expanded', 'false'); });
+    if (apri) { pop.hidden = false; sel.classList.add('on'); sel.setAttribute('aria-expanded', 'true'); }
+  });
+  pop.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-v]'); if (!b) return;
+    campo.value = b.dataset.v;
+    sel.querySelector('.percorso').textContent = b.dataset.percorso || w.dataset.vuoto;
+    pop.querySelectorAll('.riga').forEach((r) => r.classList.toggle('qui', r === b));
+    campo.dispatchEvent(new Event('change', { bubbles: true })); // per "modifiche non salvate"
+    chiudi();
+  });
+  document.addEventListener('click', (ev) => { if (!w.contains(ev.target)) chiudi(); });
+  w.closest('form')?.addEventListener('reset', () => setTimeout(() => {
+    const iniz = campo.defaultValue; campo.value = iniz;
+    const b = [...pop.querySelectorAll('[data-v]')].find((x) => x.dataset.v === iniz);
+    sel.querySelector('.percorso').textContent = b?.dataset.percorso || w.dataset.vuoto;
+    pop.querySelectorAll('.riga').forEach((r) => r.classList.toggle('qui', r === b));
+  }));
+});
+
+// pannelli "Rinomina" e "Sposta" di ogni cartella
+document.querySelectorAll('.cr').forEach((r) => r.querySelectorAll('[data-pannello]').forEach((b) => b.addEventListener('click', () => {
+  const quale = b.dataset.pannello;
+  r.querySelectorAll('.cr-pannello').forEach((p) => { p.hidden = p.dataset.p !== quale ? true : !p.hidden; });
+  r.querySelectorAll('[data-pannello]').forEach((x) => x.classList.toggle('on', !r.querySelector('.cr-pannello[data-p="' + x.dataset.pannello + '"]').hidden));
+  r.querySelector('.cr-pannello:not([hidden]) input[type=text]')?.focus();
+})));
 
 // copia utente e password
 document.querySelectorAll('[data-copia]').forEach((b) => b.addEventListener('click', async () => {
