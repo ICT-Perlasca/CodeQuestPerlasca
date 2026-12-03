@@ -90,8 +90,10 @@ function salva_sessione(PDO $pdo, array $in, ?int $id = null): array
         $id = (int) $pdo->lastInsertId();
         $msg = "Sessione «{$nome}» creata";
     } else {
+        // titolo e descrizione non sono piu' nel modulo: in modifica restano quelli gia' salvati
+        unset($campi['titolo'], $campi['descrizione']);
         $pdo->prepare(
-            'UPDATE sessioni SET nome = :nome, tipo = :tipo, data = :data, titolo = :titolo, descrizione = :descrizione,
+            'UPDATE sessioni SET nome = :nome, tipo = :tipo, data = :data,
                     utente = :utente, password = :password, scade_il = :scade_il, attiva = :attiva, demo = :demo, sblocca_tutto = :sblocca_tutto,
                     diploma_scade_il = :diploma_scade_il, qr_minuti = :qr_minuti, cartella_id = :cartella_id
               WHERE id = :id'
