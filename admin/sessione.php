@@ -60,7 +60,7 @@ function campi_sessione(array $v, bool $modifica): void
       <label class="largo">Nome della sessione <span class="muted">per riconoscerla qui, es. "Demo studenti" o "Open Day mattina"</span>
         <input type="text" name="nome" maxlength="60" value="<?= $e($v['nome']) ?>" required>
       </label>
-      <div class="cmp">Cartella <span class="muted">per ordinare l'elenco</span>
+      <div class="cmp">Cartella
         <?php selettore_cartella($GLOBALS['cartelle'], $v['cartella']); ?>
       </div>
       <label>Tipo di giornata
