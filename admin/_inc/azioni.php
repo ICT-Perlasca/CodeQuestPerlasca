@@ -91,6 +91,18 @@ if ($metodo === 'POST') {
             flash("Sessione «{$riga['nome']}» eliminata con i suoi {$n} partecipanti. Il registro non è stato toccato.");
             break;
 
+        case 'cartella_nuova':
+        case 'cartella_rinomina':
+        case 'cartella_elimina':
+            $padre = filter_var($_POST['padre'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            $r = match ($azione) {
+                'cartella_nuova'    => cartella_crea($pdo, (string) ($_POST['nome'] ?? ''), $padre === false ? null : $padre),
+                'cartella_rinomina' => $id ? cartella_rinomina($pdo, $id, (string) ($_POST['nome'] ?? '')) : [false, 'Cartella non valida.'],
+                default             => $id ? cartella_elimina($pdo, $id) : [false, 'Cartella non valida.'],
+            };
+            flash($r[1], $r[0] ? 'ok' : 'ko');
+            break;
+
         case 'giochi':
             $st = $pdo->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)');
             foreach (array_keys(GIOCHI) as $codice) {

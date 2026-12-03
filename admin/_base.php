@@ -22,5 +22,6 @@ $e = static fn(?string $s): string => htmlspecialchars((string) $s, ENT_QUOTES);
 require_once __DIR__ . '/_inc/layout.php';
 require_once __DIR__ . '/_inc/registro.php';
 require_once __DIR__ . '/_inc/sessione.php';
+require_once __DIR__ . '/_inc/cartelle.php';
 require_once __DIR__ . '/_inc/auth.php';
 require_once __DIR__ . '/_inc/azioni.php';

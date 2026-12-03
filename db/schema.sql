@@ -12,6 +12,7 @@ DROP TABLE IF EXISTS diplomi_token;
 DROP TABLE IF EXISTS punteggi;
 DROP TABLE IF EXISTS partecipanti;
 DROP TABLE IF EXISTS sessioni;
+DROP TABLE IF EXISTS cartelle;
 DROP TABLE IF EXISTS moduli;
 DROP TABLE IF EXISTS impostazioni;
 
@@ -43,7 +44,18 @@ CREATE TABLE impostazioni (
 --   demo       : 1 = prova: niente registro permanente ne' numero d'attestato
 --   diploma_scade_il : fine del download attestati (NULL = automatica, 2 giorni dopo la data)
 --   qr_minuti  : validita' del QR code del diploma (NULL = predefinita)
+--   cartella_id: cartella di admin in cui sta la sessione (NULL = fuori da ogni cartella)
 -- ---------------------------------------------------------------------
+-- Cartelle per tenere in ordine l'elenco delle sessioni in admin (annidabili: padre_id).
+-- Servono solo allo staff, i giochi non le usano. Niente chiavi esterne: eliminando una
+-- cartella il codice (admin/_inc/cartelle.php) sposta sessioni e sottocartelle nel padre.
+CREATE TABLE cartelle (
+  id        INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nome      VARCHAR(40)  NOT NULL,
+  padre_id  INT UNSIGNED NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE sessioni (
   id                INT UNSIGNED  NOT NULL AUTO_INCREMENT,
   nome              VARCHAR(60)   NOT NULL,
@@ -59,6 +71,7 @@ CREATE TABLE sessioni (
   sblocca_tutto     TINYINT(1)    NOT NULL DEFAULT 0,
   diploma_scade_il  DATETIME      NULL,
   qr_minuti         SMALLINT UNSIGNED NULL,
+  cartella_id       INT UNSIGNED  NULL,
   creata_il         DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_password (password)

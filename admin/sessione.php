@@ -10,6 +10,7 @@ require_once __DIR__ . '/_base.php';
 
 $pdo = db();
 $tutte = elenco_sessioni();
+$cartelle = elenco_cartelle($pdo);
 $conteggi = $pdo->query('SELECT sessione_id, COUNT(*) FROM partecipanti GROUP BY sessione_id')->fetchAll(PDO::FETCH_KEY_PAIR);
 $riga = $sidAdmin !== null ? sessione_riga($sidAdmin) : null;
 $sessione = sessione_attivita();
@@ -21,6 +22,9 @@ function campi_sessione(array $v, bool $modifica): void
     ?>
     <label class="largo">Nome della sessione <span class="muted">per riconoscerla qui, es. "Demo studenti" o "Open Day mattina"</span>
       <input type="text" name="nome" maxlength="60" value="<?= $e($v['nome']) ?>" required>
+    </label>
+    <label>Cartella <span class="muted">per ordinare l'elenco</span>
+      <select name="cartella"><?= opzioni_cartelle($GLOBALS['cartelle'], $v['cartella'], '(nessuna)') ?></select>
     </label>
     <label>Tipo di giornata
       <select name="tipo" required>
@@ -72,10 +76,13 @@ admin_inizio('sessione.php', 'Sessioni');
 <?php if ($tutte): ?>
 <section class="card">
   <h2>Tutte le sessioni <span class="muted">· possono essere aperte insieme</span></h2>
+  <?php
+  /** Una tabella con le sessioni di una cartella (o fuori da ogni cartella). */
+  $tabella = function (array $righe) use ($e, $csrf, $sidAdmin, $conteggi): void { ?>
   <table>
     <thead><tr><th>Nome</th><th>Giornata</th><th>Utente · password</th><th>Stato</th><th class="num">Giocatori</th><th></th></tr></thead>
     <tbody>
-    <?php foreach ($tutte as $r):
+    <?php foreach ($righe as $r):
         $st = stato_sessione($r);
         $inCorso = $st === 'attiva'; ?>
       <tr<?= (int) $r['id'] === $sidAdmin ? ' style="background:var(--panel-2)"' : '' ?>>
@@ -92,14 +99,79 @@ admin_inizio('sessione.php', 'Sessioni');
     <?php endforeach; ?>
     </tbody>
   </table>
+  <?php };
+
+  // sessioni per cartella (una sessione in una cartella cancellata a mano finisce fuori da ogni cartella)
+  $perCartella = [];
+  foreach ($tutte as $r) {
+      $c = $r['cartella_id'] === null ? null : (int) $r['cartella_id'];
+      $perCartella[$c !== null && isset($cartelle[$c]) ? $c : 0][] = $r;
+  }
+  /** Quante sessioni ci sono in una cartella e in tutte le sue sottocartelle. */
+  $totale = function (int $id) use (&$totale, $cartelle, $perCartella): int {
+      $n = count($perCartella[$id] ?? []);
+      foreach ($cartelle as $c) { if ($c['padre_id'] === $id) { $n += $totale($c['id']); } }
+      return $n;
+  };
+  /** Contiene la sessione in uso? Cosi' la sua cartella resta aperta. */
+  $contieneUso = function (int $id) use (&$contieneUso, $cartelle, $perCartella, $sidAdmin): bool {
+      foreach ($perCartella[$id] ?? [] as $r) { if ((int) $r['id'] === $sidAdmin) { return true; } }
+      foreach ($cartelle as $c) { if ($c['padre_id'] === $id && $contieneUso($c['id'])) { return true; } }
+      return false;
+  };
+  $disegna = function (?int $padre) use (&$disegna, $cartelle, $perCartella, $tabella, $totale, $contieneUso, $e): void {
+      foreach ($cartelle as $c) {
+          if ($c['padre_id'] !== $padre) { continue; } ?>
+    <details class="cartella" style="margin:8px 0 8px <?= $padre === null ? 0 : 18 ?>px" <?= $contieneUso($c['id']) ? 'open' : '' ?>>
+      <summary><b>📁 <?= $e($c['nome']) ?></b> <span class="muted">· <?= $totale($c['id']) ?> sessioni</span></summary>
+      <?php if (!empty($perCartella[$c['id']])) { $tabella($perCartella[$c['id']]); } ?>
+      <?php $disegna($c['id']); ?>
+    </details>
+      <?php }
+  };
+  $disegna(null);
+  if (!empty($perCartella[0])) {
+      if ($cartelle) { echo '<p class="muted" style="margin:14px 0 4px">Fuori dalle cartelle</p>'; }
+      $tabella($perCartella[0]);
+  }
+  ?>
   <p class="muted" style="margin:10px 0 0">Gli ospiti scrivono utente e password al login: la coppia decide in quale sessione entrano. Panoramica, partecipanti e giochi mostrano la sessione scelta nel menu a sinistra.
     Sulla LIM: <code>classifica.php?s=&lt;numero&gt;</code> mostra la classifica di una sessione precisa (il link «Classifica live» del menu lo fa da solo).</p>
+</section>
+
+<section class="card" id="cartelle">
+  <details>
+    <summary style="margin:0">📁 Cartelle <span class="muted">· <?= count($cartelle) ?></span></summary>
+    <form method="post" class="riga-form" style="margin-top:12px">
+      <input type="hidden" name="csrf" value="<?= $e($csrf) ?>">
+      <input type="hidden" name="azione" value="cartella_nuova">
+      <input type="text" name="nome" maxlength="40" placeholder="Nome della nuova cartella" required>
+      <select name="padre" aria-label="Dentro"><?= opzioni_cartelle($cartelle, null, 'In cima (non dentro un\'altra)') ?></select>
+      <button class="primario" type="submit">Crea cartella</button>
+    </form>
+    <?php foreach (cartelle_ad_albero($cartelle) as [$c, $liv]): ?>
+      <div class="riga-form" style="margin-top:8px;padding-left:<?= $liv * 18 ?>px">
+        <form method="post" class="riga-form" style="margin:0">
+          <input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="id" value="<?= $c['id'] ?>">
+          <input type="hidden" name="azione" value="cartella_rinomina">
+          <span>📁</span><input type="text" name="nome" maxlength="40" value="<?= $e($c['nome']) ?>" required>
+          <button type="submit">Rinomina</button>
+        </form>
+        <form method="post" style="margin:0" data-conferma="Eliminare la cartella «<?= $e($c['nome']) ?>»? Le sessioni al suo interno non vengono cancellate: salgono di un livello.">
+          <input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="id" value="<?= $c['id'] ?>">
+          <input type="hidden" name="azione" value="cartella_elimina">
+          <button class="pericolo" type="submit">Elimina</button>
+        </form>
+      </div>
+    <?php endforeach; ?>
+    <p class="muted" style="margin:10px 0 0">Le cartelle servono solo a ordinare questo elenco. Una sessione si mette in una cartella dal suo modulo («Cartella»). Eliminare una cartella non cancella le sessioni: salgono di un livello.</p>
+  </details>
 </section>
 <?php endif; ?>
 
 <?php
 $oggi = [
-    'nome' => '', 'tipo' => 'openday', 'data' => date('Y-m-d'), 'fine' => '', 'utente' => '', 'password' => '', 'titolo' => '', 'descrizione' => '',
+    'nome' => '', 'cartella' => null, 'tipo' => 'openday', 'data' => date('Y-m-d'), 'fine' => '', 'utente' => '', 'password' => '', 'titolo' => '', 'descrizione' => '',
     'diploma_scadenza' => '', 'qr_minuti' => DIPLOMA_TOKEN_MINUTI, 'demo' => false, 'sblocca_tutto' => false, 'attiva' => true,
 ];
 ?>
@@ -123,7 +195,7 @@ $oggi = [
     $tScadenza = strtotime((string) $riga['scade_il']);
     $diplomaManuale = $riga['diploma_scade_il'] !== null;
     $modifica = [
-        'nome' => $riga['nome'], 'tipo' => $riga['tipo'], 'data' => $riga['data'], 'fine' => date('H:i', $tScadenza),
+        'nome' => $riga['nome'], 'cartella' => $riga['cartella_id'] === null ? null : (int) $riga['cartella_id'], 'tipo' => $riga['tipo'], 'data' => $riga['data'], 'fine' => date('H:i', $tScadenza),
         'utente' => $riga['utente'], 'password' => $riga['password'], 'titolo' => $riga['titolo'], 'descrizione' => $riga['descrizione'],
         'diploma_scadenza' => $diplomaManuale ? date('Y-m-d\TH:i', strtotime((string) $riga['diploma_scade_il'])) : '',
         'qr_minuti' => diploma_token_minuti(), 'demo' => (int) $riga['demo'] === 1, 'sblocca_tutto' => (int) $riga['sblocca_tutto'] === 1, 'attiva' => (int) $riga['attiva'] === 1,

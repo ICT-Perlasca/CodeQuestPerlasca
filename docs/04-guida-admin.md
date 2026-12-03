@@ -34,6 +34,7 @@ La pagina mostra anche l'**anteprima del testo** che comparirà sull'attestato.
 - Più sessioni possono essere aperte insieme. Utente + password scelgono la sessione: usa combinazioni diverse per le sessioni contemporanee. Se più sessioni hanno la stessa coppia, entra nella prima in corso, la più recente.
 - **Termina**: imposta l'ora di fine a "adesso" (login chiuso). Per riaprirla cambia l'ora di fine.
 - **Elimina**: scrivi `ELIMINA`; cancella la sessione e i suoi partecipanti (a cascata). **Il registro non viene toccato.**
+- **Cartelle**: nella pagina Sessione, sezione «Cartelle», crei cartelle anche dentro altre cartelle. Ogni sessione si mette in una cartella dal suo modulo (campo «Cartella»). Eliminare una cartella non cancella le sessioni: salgono di un livello.
 - Per la LIM: `classifica.php?s=<numero della sessione>` (il numero è nell'elenco delle sessioni).
 
 ## Giochi

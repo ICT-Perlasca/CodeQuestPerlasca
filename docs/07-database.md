@@ -19,8 +19,12 @@ registro  (permanente, legata ai partecipanti solo tramite uuid)
 blacklist, impostazioni  (indipendenti)
 ```
 
+### `cartelle`
+
+`id`, `nome`, `padre_id` (NULL = in cima). Cartelle annidabili (max 4 livelli) per ordinare l'elenco delle sessioni in admin; non hanno chiavi esterne: l'eliminazione sposta sessioni e sottocartelle nel padre (`admin/_inc/cartelle.php`).
+
 ### `sessioni`
-Una riga per evento. Colonne principali: `nome`, `tipo` (`openday`/`laboratori`), `data`, `titolo`, `descrizione`, `utente`, `password` (minuscole), `scade_il`, `attiva`, `demo`, `sblocca_tutto`, `diploma_scade_il` (NULL = automatica), `qr_minuti` (NULL = 120), `creata_il`. Indice su `password`.
+Una riga per evento. Colonne principali: `nome`, `tipo` (`openday`/`laboratori`), `data`, `titolo`, `descrizione`, `utente`, `password` (minuscole), `scade_il`, `attiva`, `demo`, `sblocca_tutto`, `diploma_scade_il` (NULL = automatica), `qr_minuti` (NULL = 120), `cartella_id` (NULL = fuori da ogni cartella), `creata_il`. Indice su `password`.
 
 ### `partecipanti`
 `sessione_id`, `uuid` (UUID v4 generato dal browser), `nickname` (max 16), `avatar`, `punti_totali`, `nascosto`. Unici **per sessione**: `(sessione_id, uuid)` e `(sessione_id, nickname)` (la collation `_ci` rende "Neo" = "neo"). `ON DELETE CASCADE` dalla sessione.
