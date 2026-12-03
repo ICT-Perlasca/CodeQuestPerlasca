@@ -93,11 +93,13 @@ if ($metodo === 'POST') {
 
         case 'cartella_nuova':
         case 'cartella_rinomina':
+        case 'cartella_sposta':
         case 'cartella_elimina':
             $padre = filter_var($_POST['padre'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             $r = match ($azione) {
                 'cartella_nuova'    => cartella_crea($pdo, (string) ($_POST['nome'] ?? ''), $padre === false ? null : $padre),
                 'cartella_rinomina' => $id ? cartella_rinomina($pdo, $id, (string) ($_POST['nome'] ?? '')) : [false, 'Cartella non valida.'],
+                'cartella_sposta'   => $id ? cartella_sposta($pdo, $id, $padre === false ? null : $padre) : [false, 'Cartella non valida.'],
                 default             => $id ? cartella_elimina($pdo, $id) : [false, 'Cartella non valida.'],
             };
             flash($r[1], $r[0] ? 'ok' : 'ko');

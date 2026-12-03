@@ -96,3 +96,44 @@ function cartella_elimina(PDO $pdo, int $id): array
     $pdo->commit();
     return [true, "Cartella «{$cartelle[$id]['nome']}» eliminata: il contenuto è salito di un livello."];
 }
+
+/** Id della cartella e di tutte le sue sottocartelle (a qualsiasi livello). */
+function cartella_discendenti(array $cartelle, int $id): array
+{
+    $ids = [$id];
+    foreach ($cartelle as $c) {
+        if ($c['padre_id'] === $id) {
+            array_push($ids, ...cartella_discendenti($cartelle, $c['id']));
+        }
+    }
+    return $ids;
+}
+
+/** Quanti livelli occupa una cartella con le sue sottocartelle (da sola = 1). */
+function cartella_altezza(array $cartelle, int $id): int
+{
+    $max = 0;
+    foreach ($cartelle as $c) {
+        if ($c['padre_id'] === $id) {
+            $max = max($max, cartella_altezza($cartelle, $c['id']));
+        }
+    }
+    return $max + 1;
+}
+
+/** Sposta una cartella dentro $padre (null = in cima), con il suo contenuto. @return array{0: bool, 1: string} */
+function cartella_sposta(PDO $pdo, int $id, ?int $padre): array
+{
+    $cartelle = elenco_cartelle($pdo);
+    if (!isset($cartelle[$id]) || ($padre !== null && !isset($cartelle[$padre]))) {
+        return [false, 'Cartella non trovata.'];
+    }
+    if ($padre !== null && in_array($padre, cartella_discendenti($cartelle, $id), true)) {
+        return [false, 'Una cartella non può stare dentro sé stessa o dentro una sua sottocartella.'];
+    }
+    if (cartella_profondita($cartelle, $padre) + cartella_altezza($cartelle, $id) > CARTELLE_PROFONDITA_MAX) {
+        return [false, 'Troppi livelli di cartelle (max ' . CARTELLE_PROFONDITA_MAX . ').'];
+    }
+    $pdo->prepare('UPDATE cartelle SET padre_id = ? WHERE id = ?')->execute([$padre, $id]);
+    return [true, "Cartella «{$cartelle[$id]['nome']}» spostata."];
+}

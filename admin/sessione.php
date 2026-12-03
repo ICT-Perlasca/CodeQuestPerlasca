@@ -157,6 +157,15 @@ admin_inizio('sessione.php', 'Sessioni');
           <span>📁</span><input type="text" name="nome" maxlength="40" value="<?= $e($c['nome']) ?>" required>
           <button type="submit">Rinomina</button>
         </form>
+        <form method="post" class="riga-form" style="margin:0">
+          <input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="id" value="<?= $c['id'] ?>">
+          <input type="hidden" name="azione" value="cartella_sposta">
+          <select name="padre" aria-label="Sposta dentro">
+            <?php $proprie = cartella_discendenti($cartelle, $c['id']);
+            echo opzioni_cartelle(array_diff_key($cartelle, array_flip($proprie)), $c['padre_id'], 'In cima'); ?>
+          </select>
+          <button type="submit">Sposta</button>
+        </form>
         <form method="post" style="margin:0" data-conferma="Eliminare la cartella «<?= $e($c['nome']) ?>»? Le sessioni al suo interno non vengono cancellate: salgono di un livello.">
           <input type="hidden" name="csrf" value="<?= $e($csrf) ?>"><input type="hidden" name="id" value="<?= $c['id'] ?>">
           <input type="hidden" name="azione" value="cartella_elimina">
@@ -164,7 +173,7 @@ admin_inizio('sessione.php', 'Sessioni');
         </form>
       </div>
     <?php endforeach; ?>
-    <p class="muted" style="margin:10px 0 0">Le cartelle servono solo a ordinare questo elenco. Una sessione si mette in una cartella dal suo modulo («Cartella»). Eliminare una cartella non cancella le sessioni: salgono di un livello.</p>
+    <p class="muted" style="margin:10px 0 0">Le cartelle servono solo a ordinare questo elenco. Con «Sposta» una cartella (e tutto il suo contenuto) va dentro un'altra. Una sessione si mette in una cartella dal suo modulo («Cartella»). Eliminare una cartella non cancella le sessioni: salgono di un livello.</p>
   </details>
 </section>
 <?php endif; ?>
