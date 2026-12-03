@@ -199,6 +199,10 @@ if (profiloServer) {
   mostraDashboard(profiloServer);
   introSeNuovo();
 } else {
+  // nessun profilo nella sessione di gioco = nuovo login (PC condiviso, gruppo successivo): niente uuid e progressi del gruppo prima,
+  // altrimenti register.php riconoscerebbe lo stesso partecipante e i livelli resterebbero completati
+  try { localStorage.removeItem('od_uuid'); } catch { /* ignora */ }
+  storage.pulisciProgressi();
   $('nickname').value = storage.get('od_nick') || '';
   mostraAvatar();
 }
