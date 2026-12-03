@@ -613,7 +613,8 @@ async function avvio() {
   }
   if (!stato.online) {
     avviso.hidden = false;
-    try { stato.progresso = JSON.parse(storage.get('od_papere_prova') || '{}') || {}; } catch { stato.progresso = {}; }
+    // i progressi locali della prova valgono solo senza profilo: con un profilo non valido sarebbero di qualcun altro
+    if (!stato.uuid) try { stato.progresso = JSON.parse(storage.get('od_papere_prova') || '{}') || {}; } catch { stato.progresso = {}; }
   }
   aggiornaPunti();
   // riparte dall'ultimo livello aperto, altrimenti dal primo non risolto

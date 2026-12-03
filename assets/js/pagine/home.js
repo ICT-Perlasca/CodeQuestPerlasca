@@ -7,6 +7,7 @@ const profiloServer = OD.profilo;
 const SESSIONE_ID = String(OD.sessioneId);
 if (storage.get('od_sessione') !== SESSIONE_ID) {
   try { localStorage.removeItem('od_uuid'); } catch { /* ignora */ }
+  storage.pulisciProgressi();
   storage.set('od_sessione', SESSIONE_ID);
 }
 
@@ -190,7 +191,11 @@ intro.addEventListener('touchend', (ev) => {
 const introSeNuovo = () => { if (!storage.get('od_intro')) apriIntro(); };
 
 if (profiloServer) {
-  if (!storage.get('od_uuid')) storage.set('od_uuid', profiloServer.uuid);
+  // il profilo della sessione di gioco comanda: un uuid diverso nel browser e' di un altro ragazzo o di una sessione passata
+  if (storage.get('od_uuid') !== profiloServer.uuid) {
+    storage.pulisciProgressi();
+    storage.set('od_uuid', profiloServer.uuid);
+  }
   mostraDashboard(profiloServer);
   introSeNuovo();
 } else {
