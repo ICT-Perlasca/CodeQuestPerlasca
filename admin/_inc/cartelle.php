@@ -41,6 +41,21 @@ function percorso_cartella(array $cartelle, ?int $id): array
     return $out;
 }
 
+/**
+ * Stato aperto/chiuso delle cartelle ricordato nel cookie cqp_cartelle ("id:1,id:0", scritto da admin/_inc/layout.php).
+ * Vale sia per l'elenco della pagina Sessioni sia per il menu a tendina a sinistra. @return array<int, bool>
+ */
+function stato_cartelle_cookie(): array
+{
+    $out = [];
+    foreach (explode(',', (string) ($_COOKIE['cqp_cartelle'] ?? '')) as $voce) {
+        if (preg_match('/^(\d{1,9}):([01])$/', $voce, $m) === 1) {
+            $out[(int) $m[1]] = $m[2] === '1';
+        }
+    }
+    return $out;
+}
+
 /** A quanti livelli sta una cartella (le cartelle in cima sono a 1). */
 function cartella_profondita(array $cartelle, ?int $id): int
 {

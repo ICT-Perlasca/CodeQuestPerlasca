@@ -56,8 +56,8 @@ admin_inizio('index.php', 'Panoramica');
 <div class="griglia">
   <section class="card">
     <h2><?= $e($sessione['nome']) ?> <span class="stato <?= $aperto ? '' : 'chiuso' ?>"><?= $aperto ? 'aperta' : 'chiusa' ?></span></h2>
-    <p class="muted" style="margin:0 0 10px"><?= $e($sessione['etichetta']) ?><?= $sessione['demo'] ? ' (demo)' : '' ?> del <?= date('d/m/Y', $sessione['data']) ?>
-      <?= $scadenza ? '· login fino al ' . date('d/m H:i', $scadenza) : '' ?> · utente <code><?= $e(ospite_utente()) ?></code> · password <code><?= $e(ospite_pass()) ?></code></p>
+    <p class="muted" style="margin:0 0 10px"><?= $e($sessione['etichetta']) ?><?= $sessione['demo'] ? ' (demo)' : '' ?> del <?= date('d-m-Y', $sessione['data']) ?>
+      <?= $scadenza ? '· login fino al ' . date('d-m-Y H:i', $scadenza) : '' ?> · utente <code><?= $e(ospite_utente()) ?></code> · password <code><?= $e(ospite_pass()) ?></code></p>
     <a class="btn" href="sessione.php">Sessioni →</a>
   </section>
   <section class="card">

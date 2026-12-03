@@ -135,4 +135,28 @@ function schermoIntero() {
 $('btn-fs').addEventListener('click', schermoIntero);
 document.addEventListener('keydown', (e) => { if (e.key === 'f' || e.key === 'F') schermoIntero(); });
 
+// credenziali in primo piano a tutto schermo (prima autenticazione degli ospiti)
+const accesso = $('accesso');
+let fsPerAccesso = false; // lo schermo intero l'ho attivato io per questo pannello: lo rilascio alla chiusura
+function mostraAccesso() {
+  accesso.hidden = false;
+  if (!document.fullscreenElement) {
+    fsPerAccesso = true;
+    document.documentElement.requestFullscreen?.().catch(() => { fsPerAccesso = false; });
+  }
+}
+function nascondiAccesso() {
+  accesso.hidden = true;
+  if (fsPerAccesso && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  fsPerAccesso = false;
+}
+$('btn-accesso').addEventListener('click', mostraAccesso);
+accesso.addEventListener('click', nascondiAccesso);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'a' || e.key === 'A') { if (accesso.hidden) mostraAccesso(); else nascondiAccesso(); }
+  else if (e.key === 'Escape' && !accesso.hidden) nascondiAccesso();
+});
+// Esc esce dallo schermo intero senza passare dal keydown: il pannello si chiude con lui
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && fsPerAccesso) nascondiAccesso(); });
+
 aggiorna();

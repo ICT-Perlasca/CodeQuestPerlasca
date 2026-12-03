@@ -60,10 +60,10 @@ function campi_sessione(array $v, bool $modifica): void
         </select>
       </label>
       <label>Giorno dell'attività
-        <input type="date" name="data" value="<?= $e($v['data']) ?>" required>
+        <input type="text" name="data" value="<?= $e($v['data'] === '' ? '' : date('d-m-Y', strtotime($v['data']))) ?>" data-maschera="data" inputmode="numeric" maxlength="10" placeholder="gg-mm-aaaa" pattern="\d{2}-\d{2}-\d{4}" title="gg-mm-aaaa" required>
       </label>
       <label>Fine sessione <span class="muted">chiude il login</span>
-        <input type="time" name="fine" value="<?= $e($v['fine']) ?>" required>
+        <input type="text" name="fine" value="<?= $e($v['fine']) ?>" data-maschera="ora" inputmode="numeric" maxlength="5" placeholder="hh:mm" pattern="([01]\d|2[0-3]):[0-5]\d" title="hh:mm (24 ore)" required>
       </label>
     </div></div>
     <div class="sez"><h4>2 · Accesso ospiti</h4><div class="campi">
@@ -82,7 +82,7 @@ function campi_sessione(array $v, bool $modifica): void
         <input type="number" name="qr_minuti" min="1" max="<?= DIPLOMA_TOKEN_MINUTI_MAX ?>" value="<?= (int) $v['qr_minuti'] ?>" required>
       </label>
       <label class="largo">Download attestati fino al <span class="muted">vuoto = mezzanotte che chiude il giorno dopo</span>
-        <input type="datetime-local" name="diploma_scadenza" value="<?= $e($v['diploma_scadenza']) ?>">
+        <input type="text" name="diploma_scadenza" value="<?= $e($v['diploma_scadenza']) ?>" data-maschera="dataora" inputmode="numeric" maxlength="16" placeholder="gg-mm-aaaa hh:mm" pattern="\d{2}-\d{2}-\d{4} ([01]\d|2[0-3]):[0-5]\d" title="gg-mm-aaaa hh:mm (24 ore)">
       </label>
     </div></div>
     <div class="sez"><h4>4 · Opzioni</h4><div class="campi">
@@ -132,6 +132,12 @@ admin_inizio('sessione.php', 'Sessioni');
     <button type="button" data-filtro="chiuse">Chiuse</button>
     <button type="button" data-filtro="demo">Demo</button>
   </div>
+  <?php if ($cartelle): ?>
+  <div class="filtri" id="comprimi">
+    <button type="button" data-tutte="chiudi" title="Chiudi tutte le cartelle">⊟ Comprimi tutto</button>
+    <button type="button" data-tutte="apri" title="Apri tutte le cartelle">⊞ Espandi tutto</button>
+  </div>
+  <?php endif; ?>
 </div>
 
 <section id="elenco">
@@ -148,7 +154,7 @@ admin_inizio('sessione.php', 'Sessioni');
              data-cerca="<?= $e(mb_strtolower($r['nome'] . ' ' . $r['utente'] . ' ' . $r['password'])) ?>">
       <div class="riga1">
         <div><h3><?= $e($r['nome']) ?><?= $demo ? ' <span class="demo">DEMO</span>' : '' ?></h3>
-          <div class="sotto"><?= $e(TIPI_GIORNATA[$r['tipo']]['etichetta'] ?? $r['tipo']) ?> · <?= date('d/m', strtotime($r['data'])) ?></div></div>
+          <div class="sotto"><?= $e(TIPI_GIORNATA[$r['tipo']]['etichetta'] ?? $r['tipo']) ?> · <?= date('d-m-Y', strtotime($r['data'])) ?></div></div>
         <span class="pill <?= $inCorso ? 'ok' : 'ko' ?>"><?= $inCorso ? 'Aperta' : ($st === 'scaduta' ? 'Scaduta' : 'Chiusa') ?></span>
       </div>
       <div class="cred">
@@ -188,10 +194,11 @@ admin_inizio('sessione.php', 'Sessioni');
       foreach ($cartelle as $c) { if ($c['padre_id'] === $id && $contieneUso($c['id'])) { return true; } }
       return false;
   };
-  $disegna = function (?int $padre) use (&$disegna, $cartelle, $perCartella, $griglia, $totale, $contieneUso, $e): void {
+  $salvato = stato_cartelle_cookie(); // cartelle aperte l'ultima volta (cookie)
+  $disegna = function (?int $padre) use (&$disegna, $cartelle, $perCartella, $griglia, $totale, $contieneUso, $salvato, $e): void {
       foreach ($cartelle as $c) {
           if ($c['padre_id'] !== $padre) { continue; } ?>
-    <details class="cartella" <?= $contieneUso($c['id']) ? 'open' : '' ?>>
+    <details class="cartella" data-cid="<?= $c['id'] ?>" <?= $contieneUso($c['id']) || ($salvato[$c['id']] ?? false) ? 'open' : '' ?>>
       <summary>📁 <?= $e($c['nome']) ?> <span class="conta">· <?= $totale($c['id']) ?> sessioni</span></summary>
       <div class="linea">
         <?php if (!empty($perCartella[$c['id']])) { $griglia($perCartella[$c['id']]); } ?>
@@ -295,7 +302,7 @@ admin_inizio('sessione.php', 'Sessioni');
     $modifica = [
         'nome' => $riga['nome'], 'cartella' => $riga['cartella_id'] === null ? null : (int) $riga['cartella_id'], 'tipo' => $riga['tipo'], 'data' => $riga['data'], 'fine' => date('H:i', $tScadenza),
         'utente' => $riga['utente'], 'password' => $riga['password'],
-        'diploma_scadenza' => $diplomaManuale ? date('Y-m-d\TH:i', strtotime((string) $riga['diploma_scade_il'])) : '',
+        'diploma_scadenza' => $diplomaManuale ? date('d-m-Y H:i', strtotime((string) $riga['diploma_scade_il'])) : '',
         'qr_minuti' => diploma_token_minuti(), 'demo' => (int) $riga['demo'] === 1, 'sblocca_tutto' => (int) $riga['sblocca_tutto'] === 1, 'attiva' => (int) $riga['attiva'] === 1,
     ];
     $aperto = evento_aperto();
@@ -332,7 +339,7 @@ admin_inizio('sessione.php', 'Sessioni');
         <b><?= $e(mb_strtoupper($sessione['etichetta'] . ' · ' . data_italiana($sessione['data']))) ?></b>
         <p>Si attesta che <i>Nome Cognome</i> <?= $e(testo_partecipazione()) ?></p>
         <p class="muted">PDF scaricato: <code><?= $e(nome_file_diploma(['nickname' => 'Nickname'])) ?></code>
-          · download fino al <b><?= date('d/m/Y H:i', diploma_scadenza()) ?></b><?= $diplomaManuale ? '' : ' (automatica)' ?></p>
+          · download fino al <b><?= date('d-m-Y H:i', diploma_scadenza()) ?></b><?= $diplomaManuale ? '' : ' (automatica)' ?></p>
       </div>
     </section>
     <section class="card pericolo-card zona">
@@ -442,6 +449,23 @@ document.querySelectorAll('[data-copia]').forEach((b) => b.addEventListener('cli
     filtri.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
     applica();
   });
+})();
+
+// cartelle: apri/chiudi tutte; lo stato di ognuna resta nel cookie (lo legge il server, cosi' la pagina nasce gia' cosi')
+(() => {
+  const cartelle = document.querySelectorAll('#elenco details.cartella');
+  if (!cartelle.length) return;
+  let filtrando = false;
+  cartelle.forEach((d) => d.addEventListener('toggle', () => { if (!filtrando) window.cqpStato.imposta(d.dataset.cid, d.open); }));
+  document.getElementById('comprimi')?.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-tutte]'); if (!b) return;
+    cartelle.forEach((d) => { d.open = b.dataset.tutte === 'apri'; });
+  });
+  // mentre si cerca o si filtra le cartelle con risultati si aprono da sole: non e' una scelta da ricordare
+  const ricerca = document.getElementById('cerca');
+  const segui = () => { filtrando = ricerca.value.trim() !== '' || document.querySelector('#filtri .on')?.dataset.filtro !== 'tutte'; };
+  ricerca?.addEventListener('input', segui);
+  document.getElementById('filtri')?.addEventListener('click', () => setTimeout(segui));
 })();
 
 // avviso "modifiche non salvate" nel modulo di modifica

@@ -26,11 +26,12 @@ header p { margin: .3em 0 0; color: var(--muted); font-size: clamp(.8rem, 1.3vw,
 .badge .dot { width: .7em; height: .7em; border-radius: 50%; background: var(--ok); animation: pulse 1.6s infinite; }
 .badge.offline .dot { background: var(--ko); animation: none; }
 .badge b { font-family: var(--mono); color: var(--on); }
-#btn-fs {
+.btn-testata {
   font: inherit; font-size: .85em; color: var(--muted); background: transparent;
   border: 1px solid var(--line); border-radius: 999px; padding: .35em .9em; cursor: pointer;
 }
 :fullscreen #btn-fs { display: none; }
+.btn-testata:hover { color: var(--text); border-color: var(--accent); }
 
 /* ---------- griglia principale ---------- */
 main { display: grid; grid-template-columns: 2.1fr 1fr; gap: 2.5vw; min-height: 0; }
@@ -73,6 +74,23 @@ h2 { margin: 0; font-size: clamp(.9rem, 1.5vw, 1.5rem); color: var(--muted); tex
 .unisciti p { margin: 0; color: var(--muted); font-size: clamp(.85rem, 1.4vw, 1.4rem); }
 .unisciti .url { font-family: var(--mono); font-weight: 800; font-size: clamp(1rem, 2vw, 2.1rem); color: var(--accent); word-break: break-all; }
 .unisciti .pwd { font-family: var(--mono); font-weight: 800; font-size: clamp(1rem, 2vw, 2.1rem); color: var(--on); }
+
+/* ---------- credenziali a tutto schermo ---------- */
+.accesso {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; text-align: center; cursor: pointer;
+  background: radial-gradient(90% 70% at 50% 0%, #1a2456 0%, var(--bg) 70%), var(--bg); padding: 4vh 4vw;
+}
+.accesso[hidden] { display: none; }
+.accesso-corpo { display: grid; gap: 4vh; justify-items: center; max-width: 100%; }
+.accesso p { margin: 0; color: var(--muted); }
+.accesso-tit { font-size: clamp(1.2rem, 3vw, 3rem); text-transform: uppercase; letter-spacing: .12em; }
+.accesso-url { font-family: var(--mono); font-weight: 800; color: var(--accent); font-size: clamp(1.6rem, 5.5vw, 6rem); word-break: break-all; }
+.accesso-coppia { display: grid; grid-template-columns: 1fr 1fr; gap: 4vw; width: 100%; }
+.accesso-coppia > div { background: var(--panel); border: 2px solid var(--line); border-radius: 24px; padding: 4vh 2vw; display: grid; gap: 1.5vh; min-width: 0; }
+.accesso-coppia p { font-size: clamp(1rem, 2.2vw, 2.2rem); text-transform: uppercase; letter-spacing: .1em; }
+.accesso-coppia span { font-family: var(--mono); font-weight: 800; color: var(--on); font-size: clamp(2rem, 7vw, 8rem); line-height: 1.05; word-break: break-all; }
+.accesso-chiudi { font-size: clamp(.85rem, 1.4vw, 1.4rem); opacity: .7; }
+@media (max-width: 760px), (orientation: portrait) { .accesso-coppia { grid-template-columns: 1fr; } }
 
 /* ---------- banner podio ---------- */
 .banner {

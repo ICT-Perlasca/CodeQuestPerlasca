@@ -220,3 +220,14 @@ nav.menu .scelta-sessione .voce-s.qui { background:var(--panel-2); box-shadow:in
   nav.menu .scelta-sessione .sel-s { width:auto; min-width:170px; }
   nav.menu .scelta-sessione .pop-s { position:fixed; left:8px; right:8px; top:60px; width:auto; }
 }
+/* il menu (e il suo elenco a comparsa) sta sopra al contenuto, comprese le frecce ruotate delle cartelle */
+nav.menu { z-index:30; }
+/* gruppi comprimibili nell'elenco delle sessioni del menu */
+nav.menu .scelta-sessione .tit-s { display:flex; align-items:center; gap:6px; width:100%; margin:6px 0 2px; padding:6px 8px; border-radius:8px; background:transparent; border:0; color:var(--muted);
+  font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; text-align:left; }
+nav.menu .scelta-sessione .tit-s:hover { background:var(--panel-2); color:var(--text); }
+.scelta-sessione .tit-s .freccia { display:inline-block; transition:transform .15s; }
+.scelta-sessione .gruppo-s.chiuso .freccia { transform:rotate(-90deg); }
+.scelta-sessione .tit-s .n { margin-left:auto; font-family:var(--mono); font-weight:400; }
+.scelta-sessione .gruppo-s.chiuso .voci-s { display:none; }
+.scelta-sessione .pop-s.cercando .gruppo-s.chiuso .voci-s { display:block; }

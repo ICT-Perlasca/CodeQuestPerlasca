@@ -5,14 +5,14 @@
 declare(strict_types=1);
 
 /**
- * Intervallo del registro da ?dal=&al= (formato datetime-local, minuti inclusi).
+ * Intervallo del registro da ?dal=&al= (gg-mm-aaaa hh:mm, minuti inclusi; accetta anche il formato ISO).
  * Di default l'intera giornata dell'ultimo arrivo (o di oggi).
  *
  * @return array{0: DateTime, 1: DateTime}
  */
 function intervallo_registro(PDO $pdo): array
 {
-    $leggi = static fn(string $k): ?DateTime => DateTime::createFromFormat('Y-m-d\TH:i', (string) ($_GET[$k] ?? '')) ?: null;
+    $leggi = static fn(string $k): ?DateTime => data_da_testo((string) ($_GET[$k] ?? ''), true);
     $dal = $leggi('dal');
     $al = $leggi('al');
     if ($dal === null || $al === null) {

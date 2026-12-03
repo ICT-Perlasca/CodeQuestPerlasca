@@ -25,11 +25,11 @@ if (($_GET['export'] ?? '') === 'csv') {
     $riga(['Arrivo', 'Nickname', 'Nome e cognome', 'Punti', 'Diploma scaricato', 'N. attestato']);
     while ($r = $st->fetch()) {
         $riga([
-            date('d/m/Y H:i', strtotime($r['arrivato_il'])),
+            date('d-m-Y H:i', strtotime($r['arrivato_il'])),
             $r['nickname'],
             $r['nome'] ?? '',
             $r['punti'],
-            $r['diploma_il'] ? date('d/m/Y H:i', strtotime($r['diploma_il'])) : '',
+            $r['diploma_il'] ? date('d-m-Y H:i', strtotime($r['diploma_il'])) : '',
             $r['numero_attestato'] ?? '',
         ]);
     }
@@ -67,8 +67,8 @@ admin_inizio('registro.php', 'Registro');
 <section class="card" id="registro">
   <h2>Arrivi <span class="muted">(registro permanente)</span></h2>
   <form method="get" class="riga-form">
-    <label class="riga-form">Dal <input type="datetime-local" name="dal" value="<?= $dal->format('Y-m-d\TH:i') ?>" required></label>
-    <label class="riga-form">al <input type="datetime-local" name="al" value="<?= $al->format('Y-m-d\TH:i') ?>" required></label>
+    <label class="riga-form">Dal <input type="text" name="dal" value="<?= $dal->format('d-m-Y H:i') ?>" data-maschera="dataora" inputmode="numeric" maxlength="16" placeholder="gg-mm-aaaa hh:mm" pattern="\d{2}-\d{2}-\d{4} ([01]\d|2[0-3]):[0-5]\d" title="gg-mm-aaaa hh:mm (24 ore)" required></label>
+    <label class="riga-form">al <input type="text" name="al" value="<?= $al->format('d-m-Y H:i') ?>" data-maschera="dataora" inputmode="numeric" maxlength="16" placeholder="gg-mm-aaaa hh:mm" pattern="\d{2}-\d{2}-\d{4} ([01]\d|2[0-3]):[0-5]\d" title="gg-mm-aaaa hh:mm (24 ore)" required></label>
     <button class="primario" type="submit">Mostra turno</button>
     <a class="btn" href="?<?= $e(http_build_query(['export' => 'csv', 'dal' => $dal->format('Y-m-d\TH:i'), 'al' => $al->format('Y-m-d\TH:i')])) ?>">⬇️ Esporta CSV</a>
   </form>
@@ -89,7 +89,7 @@ admin_inizio('registro.php', 'Registro');
             $inizio = new DateTime($f['fascia']); ?>
           <tr>
             <td><a href="?<?= $e(http_build_query(['dal' => $inizio->format('Y-m-d\TH:00'), 'al' => $inizio->format('Y-m-d\TH:59')])) ?>">
-              <?= $piuGiorni ? $inizio->format('d/m ') : '' ?><?= $inizio->format('H:00') ?>–<?= $inizio->format('H:59') ?></a></td>
+              <?= $piuGiorni ? $inizio->format('d-m-Y ') : '' ?><?= $inizio->format('H:00') ?>–<?= $inizio->format('H:59') ?></a></td>
             <td class="barra-cella"><div class="barra" style="width:<?= round(100 * $f['arrivi'] / $maxArrivi) ?>%"></div></td>
             <td class="num"><?= (int) $f['arrivi'] ?></td>
             <td class="num"><?= (int) $f['con_nome'] ?></td>
@@ -108,7 +108,7 @@ admin_inizio('registro.php', 'Registro');
           <tbody>
           <?php foreach ($registro as $r): ?>
             <tr>
-              <td><?= date($piuGiorni ? 'd/m H:i' : 'H:i', strtotime($r['arrivato_il'])) ?></td>
+              <td><?= date($piuGiorni ? 'd-m-Y H:i' : 'H:i', strtotime($r['arrivato_il'])) ?></td>
               <td><?= $e($r['nickname']) ?></td>
               <td><?= $r['nome'] !== null ? $e($r['nome']) : '<span class="muted">—</span>' ?></td>
               <td class="num"><?= (int) $r['punti'] ?></td>

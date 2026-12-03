@@ -19,15 +19,15 @@ function salva_sessione(PDO $pdo, array $in, ?int $id = null): array
 
     $nome = $pulisci('nome');
     $tipo = (string) ($in['tipo'] ?? '');
-    $data = DateTime::createFromFormat('!Y-m-d', (string) ($in['data'] ?? ''));
-    $fine = $data ? DateTime::createFromFormat('Y-m-d H:i', $data->format('Y-m-d') . ' ' . (string) ($in['fine'] ?? '')) : false;
+    $data = data_da_testo((string) ($in['data'] ?? ''));
+    $fine = $data ? DateTime::createFromFormat('Y-m-d H:i', $data->format('Y-m-d') . ' ' . trim((string) ($in['fine'] ?? ''))) : false;
     $titolo = $pulisci('titolo');
     $descrizione = $pulisci('descrizione');
     $utente = strtolower(trim((string) ($in['utente'] ?? '')));
     $pass = strtolower(trim((string) ($in['ospite_pass'] ?? '')));
     $qr = (string) ($in['qr_minuti'] ?? '');
     $grezzo = trim((string) ($in['diploma_scadenza'] ?? ''));
-    $diploma = $grezzo === '' ? null : DateTime::createFromFormat('Y-m-d\TH:i', $grezzo);
+    $diploma = $grezzo === '' ? null : data_da_testo($grezzo, true);
     $demo = !empty($in['demo']) ? 1 : 0;
     $sblocca = !empty($in['sblocca_tutto']) ? 1 : 0;
     $cartella = filter_var($in['cartella'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -100,6 +100,6 @@ function salva_sessione(PDO $pdo, array $in, ?int $id = null): array
         )->execute($campi + ['id' => $id]);
         $msg = "Sessione «{$nome}» salvata";
     }
-    return [true, $msg . ': ' . TIPI_GIORNATA[$tipo]['etichetta'] . ($demo ? ' (demo)' : '') . ' del ' . $data->format('d/m/Y')
+    return [true, $msg . ': ' . TIPI_GIORNATA[$tipo]['etichetta'] . ($demo ? ' (demo)' : '') . ' del ' . $data->format('d-m-Y')
         . ', login aperto fino alle ' . $fine->format('H:i') . ", utente «{$utente}», password «{$pass}».", $id];
 }

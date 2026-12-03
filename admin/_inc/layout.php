@@ -15,6 +15,23 @@ const ADMIN_VOCI = [
     'sistema.php'      => ['⚙️', 'Sistema'],
 ];
 
+/**
+ * Legge una data scritta dall'admin: gg-mm-aaaa (con " hh:mm" se $conOra), ma accetta anche il formato ISO dei vecchi link.
+ * Restituisce null se non e' una data valida (es. 31-02-2026).
+ */
+function data_da_testo(string $testo, bool $conOra = false): ?DateTime
+{
+    $testo = trim($testo);
+    foreach ($conOra ? ['d-m-Y H:i', 'Y-m-d\TH:i', 'Y-m-d H:i'] : ['d-m-Y', 'Y-m-d'] as $formato) {
+        $d = DateTime::createFromFormat('!' . $formato, $testo);
+        $err = DateTime::getLastErrors();
+        if ($d !== false && ($err === false || ($err['warning_count'] === 0 && $err['error_count'] === 0))) {
+            return $d;
+        }
+    }
+    return null;
+}
+
 function flash(string $messaggio, string $tipo = 'ok'): void
 {
     $_SESSION['flash'] = [$tipo, $messaggio];
@@ -32,7 +49,11 @@ function admin_head(string $titolo): void
 {
     echo '<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
        . '<meta name="robots" content="noindex"><title>' . htmlspecialchars($titolo, ENT_QUOTES) . ' · Admin · CodeQuestPerlasca</title>'
-       . '<link rel="stylesheet" href="' . asset('css/admin.css', '../') . '"></head>';
+       . '<link rel="stylesheet" href="' . asset('css/admin.css', '../') . '">'
+       . '<script>window.cqpStato=(function(){var N="cqp_cartelle";function leggi(){var m={},r=document.cookie.match(new RegExp("(?:^|; )"+N+"=([^;]*)"));'
+       . 'if(r)decodeURIComponent(r[1]).split(",").forEach(function(v){var p=v.split(":");if(p.length===2)m[p[0]]=p[1];});return m;}'
+       . 'return{imposta:function(id,aperto){var m=leggi();m[id]=aperto?"1":"0";var s=Object.keys(m).map(function(k){return k+":"+m[k];}).join(",");'
+       . 'document.cookie=N+"="+encodeURIComponent(s)+"; path=/; max-age=31536000; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"");}};})();</script></head>';
 }
 
 /** Menu a comparsa per scegliere la sessione su cui lavora il pannello (raggruppate per cartella). */
@@ -51,6 +72,7 @@ function selettore_sessione(array $tutte, ?int $scelta): void
     }
     $ordine = array_map(static fn(array $x): int => $x[0]['id'], cartelle_ad_albero($cartelle));
     $ordine[] = 0;
+    $salvato = stato_cartelle_cookie(); // cartelle aperte/chiuse l'ultima volta (cookie)
     $corrente = null;
     foreach ($tutte as $r) { if ((int) $r['id'] === $scelta) { $corrente = $r; } }
     $punto = static fn(array $r): string => stato_sessione($r) === 'attiva' ? 'ok' : 'ko';
@@ -62,7 +84,7 @@ function selettore_sessione(array $tutte, ?int $scelta): void
       <button type="button" class="sel-s" aria-haspopup="true" aria-expanded="false">
         <?php if ($corrente): ?>
           <span class="punto <?= $punto($corrente) ?>"></span>
-          <span class="nome"><b><?= $e($corrente['nome']) ?></b><small><?= $e(TIPI_GIORNATA[$corrente['tipo']]['etichetta'] ?? $corrente['tipo']) ?> · <?= date('d/m', strtotime($corrente['data'])) ?><?= (int) $corrente['demo'] === 1 ? ' · demo' : '' ?></small></span>
+          <span class="nome"><b><?= $e($corrente['nome']) ?></b><small><?= $e(TIPI_GIORNATA[$corrente['tipo']]['etichetta'] ?? $corrente['tipo']) ?> · <?= date('d-m-Y', strtotime($corrente['data'])) ?><?= (int) $corrente['demo'] === 1 ? ' · demo' : '' ?></small></span>
         <?php else: ?>
           <span class="nome"><b>Scegli…</b></span>
         <?php endif; ?>
@@ -72,15 +94,27 @@ function selettore_sessione(array $tutte, ?int $scelta): void
         <div class="elenco-s">
         <?php foreach ($ordine as $cid):
             if (empty($gruppi[$cid])) { continue; } ?>
-          <div class="gruppo-s">
-            <?php if ($cartelle): ?><p class="tit-s"><?= $cid === 0 ? 'Fuori dalle cartelle' : '📁 ' . $e(implode(' › ', percorso_cartella($cartelle, $cid))) ?></p><?php endif; ?>
+          <?php
+          // il gruppo della sessione scelta e' sempre aperto; gli altri come li hai lasciati (senza scelte salvate, chiusi se le sessioni sono tante)
+          $dentro = false;
+          foreach ($gruppi[$cid] as $r) { $dentro = $dentro || (int) $r['id'] === $scelta; }
+          $chiuso = $cartelle && !$dentro && (isset($salvato[$cid]) ? !$salvato[$cid] : count($tutte) > 7); ?>
+          <div class="gruppo-s<?= $chiuso ? ' chiuso' : '' ?>" data-cid="<?= $cid ?>">
+            <?php if ($cartelle): ?>
+              <button type="button" class="tit-s" aria-expanded="<?= $chiuso ? 'false' : 'true' ?>">
+                <span class="freccia">▾</span><?= $cid === 0 ? 'Fuori dalle cartelle' : '📁 ' . $e(implode(' › ', percorso_cartella($cartelle, $cid))) ?>
+                <span class="n"><?= count($gruppi[$cid]) ?></span>
+              </button>
+            <?php endif; ?>
+            <div class="voci-s">
             <?php foreach ($gruppi[$cid] as $r): ?>
               <button type="button" class="voce-s<?= (int) $r['id'] === $scelta ? ' qui' : '' ?>" data-id="<?= (int) $r['id'] ?>"
                       data-cerca="<?= $e(mb_strtolower($r['nome'])) ?>">
                 <span class="punto <?= $punto($r) ?>"></span>
-                <span class="nome"><b><?= $e($r['nome']) ?></b><small><?= $e(TIPI_GIORNATA[$r['tipo']]['etichetta'] ?? $r['tipo']) ?> · <?= date('d/m', strtotime($r['data'])) ?><?= (int) $r['demo'] === 1 ? ' · demo' : '' ?></small></span>
+                <span class="nome"><b><?= $e($r['nome']) ?></b><small><?= $e(TIPI_GIORNATA[$r['tipo']]['etichetta'] ?? $r['tipo']) ?> · <?= date('d-m-Y', strtotime($r['data'])) ?><?= (int) $r['demo'] === 1 ? ' · demo' : '' ?></small></span>
               </button>
             <?php endforeach; ?>
+            </div>
           </div>
         <?php endforeach; ?>
         </div>
@@ -122,7 +156,7 @@ function admin_inizio(string $file, string $titolo): void
     echo '<div class="live">';
     if ($riga !== null) {
         echo '<span class="stato' . ($aperto ? '' : ' chiuso') . '">' . ($aperto ? 'Sessione aperta' : 'Sessione chiusa') . '</span>'
-           . '<br>fino al ' . date('d/m H:i', strtotime((string) $riga['scade_il']));
+           . '<br>fino al ' . date('d-m-Y H:i', strtotime((string) $riga['scade_il']));
     } else {
         echo '<span class="stato chiuso">Nessuna sessione</span>';
     }
@@ -153,6 +187,13 @@ document.querySelectorAll('.scelta-sessione').forEach((f) => {
     if (apri) { pop.hidden = false; sel.classList.add('on'); sel.setAttribute('aria-expanded', 'true'); cerca?.focus(); } else { chiudi(); }
   });
   pop.addEventListener('click', (ev) => {
+    const t = ev.target.closest('.tit-s');
+    if (t) { // apre/chiude il gruppo di una cartella
+      const g = t.closest('.gruppo-s'); g.classList.toggle('chiuso');
+      t.setAttribute('aria-expanded', g.classList.contains('chiuso') ? 'false' : 'true');
+      window.cqpStato.imposta(g.dataset.cid, !g.classList.contains('chiuso'));
+      return;
+    }
     const b = ev.target.closest('[data-id]'); if (!b) return;
     if (b.classList.contains('qui')) { chiudi(); return; }
     f.elements.sessione.value = b.dataset.id;
@@ -160,12 +201,23 @@ document.querySelectorAll('.scelta-sessione').forEach((f) => {
   });
   cerca?.addEventListener('input', () => {
     const q = cerca.value.trim().toLowerCase();
+    pop.classList.toggle('cercando', q !== ''); // cercando si vedono tutti i risultati, anche nei gruppi chiusi
     f.querySelectorAll('.voce-s').forEach((v) => { v.hidden = q !== '' && !v.dataset.cerca.includes(q); });
     f.querySelectorAll('.gruppo-s').forEach((g) => { g.hidden = g.querySelector('.voce-s:not([hidden])') === null; });
   });
   document.addEventListener('click', (ev) => { if (!f.contains(ev.target)) chiudi(); });
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') chiudi(); });
 });
+// campi data/ora scritti a mano: gg-mm-aaaa, hh:mm (24 ore), con i trattini/due punti messi in automatico
+document.querySelectorAll('[data-maschera]').forEach((i) => i.addEventListener('input', (ev) => {
+  if (ev.inputType && ev.inputType.startsWith('delete')) return;
+  const c = i.value.replace(/\D/g, '');
+  const dm = (x) => [x.slice(0, 2), x.slice(2, 4), x.slice(4, 8)].filter(Boolean).join('-');
+  const hm = (x) => [x.slice(0, 2), x.slice(2, 4)].filter(Boolean).join(':');
+  if (i.dataset.maschera === 'data') i.value = dm(c);
+  else if (i.dataset.maschera === 'ora') i.value = hm(c.slice(0, 4));
+  else i.value = dm(c.slice(0, 8)) + (c.length > 8 ? ' ' + hm(c.slice(8, 12)) : '');
+}));
 document.querySelectorAll('form[data-conferma]').forEach((f) => {
   f.addEventListener('submit', (ev) => {
     if (!confirm(f.dataset.conferma)) ev.preventDefault();
